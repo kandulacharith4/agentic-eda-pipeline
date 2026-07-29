@@ -246,3 +246,12 @@ backend/
 
 Python 3.12 · LangGraph · Claude (Messages API, forced tool use) · Pandas ·
 Pandera · Pydantic v2 · FastAPI · asyncpg · pytest
+
+
+##Results
+<img width="1920" height="1140" alt="image" src="https://github.com/user-attachments/assets/bfffe024-bf59-40a9-afdf-b2f8f2ad904e" />
+
+<img width="1920" height="1140" alt="image" src="https://github.com/user-attachments/assets/cc8a8871-1f60-4f9a-92b7-29a2bfad991d" />
+
+<img width="1920" height="1140" alt="image" src="https://github.com/user-attachments/assets/de6fffaf-a2dd-4664-94ae-044ac7c151e0" />
+
