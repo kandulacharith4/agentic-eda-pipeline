@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p backend/agent/sandbox/tests backend/agent/nodes)",
+      "Bash(touch backend/__init__.py backend/agent/__init__.py backend/agent/sandbox/__init__.py backend/agent/sandbox/tests/__init__.py backend/agent/nodes/__init__.py)",
+      "Bash(python -c \"import pandas,numpy;print\\(pandas.__version__\\)\")",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)",
+      "Bash(python -m pytest backend -q)",
+      "Bash(python -m pip install \"langgraph>=0.2.0\" -q)",
+      "Bash(python -c \"import langgraph; print\\('langgraph ok'\\)\")",
+      "Bash(python -m pip install tenacity \"fastapi>=0.110\" httpx -q)",
+      "Bash(python -c \"import tenacity,fastapi,httpx;print\\('deps ok'\\)\")",
+      "Bash(python -m backend.cli --help)",
+      "Bash(python -)",
+      "Bash(python -c \"from backend.agent.nodes import profile, report; from backend.agent.config import get_settings; print\\('sample_rows:', get_settings\\(\\).profile_sample_rows\\)\")"
+    ]
+  }
+}

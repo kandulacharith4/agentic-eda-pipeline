@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDA Report — customers.csv</title>
+<style>
+:root{
+  --bg:#F4F6F7; --surface:#FFFFFF; --surface-2:#FAFBFB; --line:#DDE3E6;
+  --ink:#14181B; --ink-2:#4A555E; --dim:#78858F;
+  --accent:#0F766E; --accent-soft:#0F766E1A;
+  --good:#15803D; --warn:#B45309; --crit:#B91C1C;
+  --good-soft:#15803D14; --warn-soft:#B4530914; --crit-soft:#B91C1C14;
+  --radius:10px;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0D1012; --surface:#15191C; --surface-2:#1A1F23; --line:#272E33;
+    --ink:#E7EBEE; --ink-2:#AEB9C2; --dim:#7C8A94;
+    --accent:#2DD4BF; --accent-soft:#2DD4BF1F;
+    --good:#4ADE80; --warn:#FBBF24; --crit:#F87171;
+    --good-soft:#4ADE8016; --warn-soft:#FBBF2416; --crit-soft:#F8717116;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1012; --surface:#15191C; --surface-2:#1A1F23; --line:#272E33;
+  --ink:#E7EBEE; --ink-2:#AEB9C2; --dim:#7C8A94;
+  --accent:#2DD4BF; --accent-soft:#2DD4BF1F;
+  --good:#4ADE80; --warn:#FBBF24; --crit:#F87171;
+  --good-soft:#4ADE8016; --warn-soft:#FBBF2416; --crit-soft:#F8717116;
+}
+:root[data-theme="light"]{
+  --bg:#F4F6F7; --surface:#FFFFFF; --surface-2:#FAFBFB; --line:#DDE3E6;
+  --ink:#14181B; --ink-2:#4A555E; --dim:#78858F;
+  --accent:#0F766E; --accent-soft:#0F766E1A;
+  --good:#15803D; --warn:#B45309; --crit:#B91C1C;
+  --good-soft:#15803D14; --warn-soft:#B4530914; --crit-soft:#B91C1C14;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 72px;display:flex;flex-direction:column;gap:20px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num{text-align:right}
+.dim{color:var(--dim)}
+code{font-family:var(--mono);font-size:.92em}
+
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;justify-content:space-between;
+  padding-bottom:18px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  font-weight:650;margin:0 0 6px}
+h1{margin:0;font-size:27px;line-height:1.2;letter-spacing:-.02em;text-wrap:balance;font-weight:640}
+.meta{color:var(--dim);font-size:13px;margin-top:6px}
+.status{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+  font-size:12.5px;font-weight:600;border:1px solid}
+.status.completed{color:var(--good);background:var(--good-soft);border-color:var(--good)}
+.status.completed_with_warnings{color:var(--warn);background:var(--warn-soft);border-color:var(--warn)}
+.status .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h2{margin:0 0 14px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--dim);font-weight:650}
+
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.metric{background:var(--surface);padding:14px 16px}
+.metric-label{font-size:11.5px;color:var(--dim);letter-spacing:.05em;text-transform:uppercase;
+  font-weight:600;margin-bottom:7px}
+.metric-values{display:flex;align-items:baseline;gap:7px;font-family:var(--mono);
+  font-variant-numeric:tabular-nums;font-size:15px}
+.metric-values .was{color:var(--dim)}
+.metric-values .arrow{color:var(--dim);font-size:12px}
+.metric-values .now{font-weight:650;font-size:17px}
+.now.good{color:var(--good)} .now.bad{color:var(--crit)} .now.flat{color:var(--ink)}
+
+.score-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+.score-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:650}
+.score-now{font-family:var(--mono);font-size:24px;font-weight:660;font-variant-numeric:tabular-nums}
+.score-delta{color:var(--good);font-size:14px;font-weight:600}
+.track{position:relative;height:9px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:999px;overflow:hidden}
+.fill-before{position:absolute;inset-block:0;left:0;background:var(--line)}
+.fill-after{position:absolute;inset-block:0;left:0;background:var(--accent);border-radius:999px}
+.track-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);
+  margin-top:5px;font-family:var(--mono)}
+
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}
+.col-stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
+.step{border-left:2px solid var(--accent);padding-left:13px}
+.step-head{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:3px}
+.step-n{font-family:var(--mono);font-size:11px;color:var(--dim);min-width:14px}
+.tag{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:5px;font-weight:600;
+  background:var(--accent-soft);color:var(--accent);letter-spacing:.02em}
+.tag-drop{background:var(--crit-soft);color:var(--crit)}
+.tag-dedup{background:var(--warn-soft);color:var(--warn)}
+.step-head .col{font-weight:650}
+.via{color:var(--dim);font-size:12px}
+.method,.value{color:var(--ink-2);background:var(--surface-2);padding:1px 6px;border-radius:4px;
+  border:1px solid var(--line)}
+.rationale{margin:0;font-size:13.5px;color:var(--ink-2);max-width:68ch}
+
+.warnings{margin-top:16px;padding:12px 14px;border-radius:8px;background:var(--warn-soft);
+  border:1px solid var(--warn)}
+.warnings-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--warn);
+  font-weight:650;margin-bottom:6px}
+.warnings ul{margin:0;padding-left:17px;font-size:13px;color:var(--ink-2)}
+.warnings li{margin:3px 0}
+
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);
+  font-weight:650;padding:0 10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.num{text-align:right}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+table.compact td,table.compact th{padding:6px 9px}
+td.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.good{color:var(--good);font-weight:600} td.bad{color:var(--crit);font-weight:600}
+td.summary{color:var(--ink-2);font-size:13px}
+tr.dropped code{text-decoration:line-through;text-decoration-color:var(--dim);opacity:.75}
+.stripe{display:inline-block;width:3px;height:12px;border-radius:2px;margin-right:7px;
+  vertical-align:-1px;background:var(--good)}
+.stripe.warn{background:var(--warn)} .stripe.crit{background:var(--crit)}
+
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.pill-strong{color:var(--crit);border-color:var(--crit);background:var(--crit-soft)}
+.pill-moderate{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+
+.detail{display:flex;gap:11px;flex-wrap:wrap;font-size:12.5px}
+.note{margin:0 0 11px;font-size:13.5px;color:var(--ink-2);max-width:68ch}
+.note.small{font-size:12px;margin:11px 0 0;color:var(--dim)}
+.empty{margin:0;color:var(--dim);font-size:13.5px}
+
+.cost-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cost-total{font-size:26px;font-weight:660;color:var(--accent)}
+.cost-tokens{font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;
+  background:var(--surface-2);border:1px solid var(--line);font-size:12px}
+.chip-k{color:var(--dim)} .chip-v{font-weight:600}
+
+.summary-prose p{margin:0 0 11px;font-size:14.5px;line-height:1.68;color:var(--ink-2);max-width:72ch}
+.summary-prose p:last-child{margin-bottom:0}
+
+footer{color:var(--dim);font-size:12px;padding-top:16px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+footer code{color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Automated EDA pipeline</p>
+      <h1>customers.csv</h1>
+      <div class="meta mono">job showcase-live &middot; 28 Jul 2026, 23:33 UTC
+        &middot; 6 steps
+        &middot; 0 retries
+        &middot; 1 plan(s)</div>
+    </div>
+    <span class="status completed"><span class="dot"></span>Completed</span>
+  </header>
+
+  <div class="strip">
+      <div class="metric">
+        <div class="metric-label">Rows</div>
+        <div class="metric-values">
+          <span class="was">208</span>
+          <span class="arrow" aria-label="changes to">&rarr;</span>
+          <span class="now bad">200</span>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Columns</div>
+        <div class="metric-values">
+          <span class="was">6</span>
+          <span class="arrow" aria-label="changes to">&rarr;</span>
+          <span class="now bad">4</span>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Null rate</div>
+        <div class="metric-values">
+          <span class="was">21.6%</span>
+          <span class="arrow" aria-label="changes to">&rarr;</span>
+          <span class="now good">0.0%</span>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Duplicate rate</div>
+        <div class="metric-values">
+          <span class="was">3.8%</span>
+          <span class="arrow" aria-label="changes to">&rarr;</span>
+          <span class="now good">0.0%</span>
+        </div>
+      </div></div>
+
+  <div class="card">
+      <div class="score">
+        <div class="score-head">
+          <span class="score-label">Overall quality score</span>
+          <span class="score-now">0.999<span class="score-delta"> (+0.096)</span></span>
+        </div>
+        <div class="track" role="img"
+             aria-label="Quality score improved from 0.903 to 0.999 out of 1">
+          <div class="fill-before" style="width:90.3%"></div>
+          <div class="fill-after" style="width:99.9%"></div>
+        </div>
+        <div class="track-scale"><span>0.0</span><span>was 0.903</span><span>1.0</span></div>
+      </div></div>
+
+  <div class="card summary-prose">
+    <h2>Executive summary</h2>
+    <p>The dataset entered the automated EDA pipeline with 208 rows and 6 columns, carrying a null rate of 21.6% and a duplicate rate of 3.8%, yielding an initial quality score of 0.9033. Two columns immediately flagged for elimination: &quot;notes&quot; was entirely null across all 208 rows and was dropped outright, while &quot;signup_source&quot; held a single unique value across all non-null entries, offering zero analytical variance and was likewise removed. Eight duplicate rows were identified and purged, reducing the row count to 200. All six planned cleaning steps were executed without exception, and no retries were required, indicating clean pipeline execution throughout.</p><p>Column-level remediation addressed the remaining missingness systematically. The &quot;age&quot; column, typed as float64, had 26 null values representing a 12.5% null rate; these were imputed using the column median, preserving all 61 distinct age values while eliminating the gap entirely. The &quot;region&quot; column carried a heavier burden, with 36 nulls amounting to a 17.3% null rate; mode imputation resolved these while retaining all 4 regional categories, and the dtype was promoted from a generic object to a typed string. The &quot;salary&quot; column was fully populated but contained high-end outliers that were clipped at the 99th quantile, collapsing its unique count by one from 200 to 199, reflecting the normalization of at least one extreme value.</p><p>After all interventions, the dataset settled at 200 rows and 4 analytically meaningful columns with a null rate of exactly 0.0% and a duplicate rate of 0.0%, driving the overall quality score from 0.9033 to 0.9993, an improvement of 0.096 points. No correlation signals were surfaced in this run, suggesting either that the top-correlation computation was deferred or that the cleaned numeric fields did not meet the threshold for reporting. The pipeline&#x27;s flawless execution — zero skipped steps, zero retries — reflects a well-matched cleaning configuration for this dataset&#x27;s specific defect profile, and the resulting 200-row, fully complete dataset is ready for downstream modeling or reporting without further remediation.</p>
+  </div>
+
+  <div class="grid">
+    <div class="col-stack">
+      <section class="card">
+        <h2>Cleaning plan</h2>
+        <ol class="steps">
+            <li class="step">
+              <div class="step-head">
+                <span class="step-n">1</span>
+                <span class="tag tag-drop">drop</span>
+                <code class="col">notes</code>
+                <span class="via">via</span>
+                <code class="method">column</code>
+                
+              </div>
+              <p class="rationale">Column &#x27;notes&#x27; has a 100% null rate (208/208 nulls) and zero distinct values — it carries no information. Imputing would collapse it to a constant, violating the no-constant constraint. Must be dropped per hard constraint rule 2 (null rate &gt; 80%) and rule 7.</p>
+            </li>
+            <li class="step">
+              <div class="step-head">
+                <span class="step-n">2</span>
+                <span class="tag tag-drop">drop</span>
+                <code class="col">signup_source</code>
+                <span class="via">via</span>
+                <code class="method">column</code>
+                
+              </div>
+              <p class="rationale">Column &#x27;signup_source&#x27; has distinct_count = 1 (all rows = &#x27;web&#x27;). A constant column carries no information and would fail the downstream zero-variance check. Must be dropped per hard constraint rule 6.</p>
+            </li>
+            <li class="step">
+              <div class="step-head">
+                <span class="step-n">3</span>
+                <span class="tag tag-dedup">dedup</span>
+                <code class="col">*</code>
+                <span class="via">via</span>
+                <code class="method">first</code>
+                
+              </div>
+              <p class="rationale">There are 8 duplicate rows in the dataset. Deduplicating on all columns and keeping the first occurrence removes redundancy while retaining the maximum number of clean rows (200 remaining, well above the 104-row threshold).</p>
+            </li>
+            <li class="step">
+              <div class="step-head">
+                <span class="step-n">4</span>
+                <span class="tag tag-impute">impute</span>
+                <code class="col">age</code>
+                <span class="via">via</span>
+                <code class="method">median</code>
+                
+              </div>
+              <p class="rationale">Column &#x27;age&#x27; has a 12.5% null rate (26/208), which exceeds the 5% target. Distribution is slightly left-skewed (skewness ≈ -0.13) and platykurtic, making the median (54.5) a robust central estimator that avoids sensitivity to skew. No outlier risk.</p>
+            </li>
+            <li class="step">
+              <div class="step-head">
+                <span class="step-n">5</span>
+                <span class="tag tag-impute">impute</span>
+                <code class="col">region</code>
+                <span class="via">via</span>
+                <code class="method">mode</code>
+                
+              </div>
+              <p class="rationale">Column &#x27;region&#x27; has a 17.3% null rate (36/208), exceeding the 5% target. It is categorical with 4 balanced values. Mode imputation using the most frequent value (&#x27;South&#x27; or &#x27;West&#x27;, both at ~30%) is the standard safe choice for low-cardinality categoricals.</p>
+            </li>
+            <li class="step">
+              <div class="step-head">
+                <span class="step-n">6</span>
+                <span class="tag tag-clip">clip</span>
+                <code class="col">salary</code>
+                <span class="via">via</span>
+                <code class="method">quantile</code>
+                <code class="value">,0.99</code>
+              </div>
+              <p class="rationale">Column &#x27;salary&#x27; is severely right-skewed (skewness ≈ 8.0, kurtosis ≈ 64.2) with 4 outliers flagged and a max of $1,000,000 vs a median of ~$59,215. Clipping at quantile bounds (e.g., 1st–99th percentile) reduces outlier influence without dropping rows, preserving dataset size.</p>
+            </li></ol><div class="warnings"><div class="warnings-label">Planner caveats</div><ul><li>After deduplication, 200 rows are expected to remain — well above the 104-row minimum.</li><li>Mode imputation for &#x27;region&#x27; will slightly inflate the frequency of the modal category (&#x27;South&#x27; or &#x27;West&#x27;); consider downstream stratification checks.</li><li>Salary clipping at the 99th percentile will cap extreme values but the column remains highly skewed; a log-transform may be warranted in feature engineering (outside scope of this cleaning plan).</li></ul></div>
+      </section>
+      <section class="card">
+        <h2>Columns</h2>
+        
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Column</th><th>Type before</th><th>after</th>
+                <th class="num">Null before</th><th class="num">after</th><th>What changed</th></tr>
+          </thead>
+          <tbody>
+          <tr class="">
+            <td><span class="stripe ok"></span><code>customer_id</code></td>
+            <td class="mono dim">int64</td>
+            <td class="mono">int64</td>
+            <td class="mono num">0.0%</td>
+            <td class="mono num flat">0.0%</td>
+            <td class="summary">unchanged</td>
+          </tr>
+          <tr class="">
+            <td><span class="stripe warn"></span><code>age</code></td>
+            <td class="mono dim">float64</td>
+            <td class="mono">float64</td>
+            <td class="mono num">12.5%</td>
+            <td class="mono num good">0.0%</td>
+            <td class="summary">imputed 26 nulls via median</td>
+          </tr>
+          <tr class="">
+            <td><span class="stripe ok"></span><code>salary</code></td>
+            <td class="mono dim">float64</td>
+            <td class="mono">float64</td>
+            <td class="mono num">0.0%</td>
+            <td class="mono num flat">0.0%</td>
+            <td class="summary">clipped outliers (quantile bounds ,0.99)</td>
+          </tr>
+          <tr class="">
+            <td><span class="stripe warn"></span><code>region</code></td>
+            <td class="mono dim">object</td>
+            <td class="mono">string</td>
+            <td class="mono num">17.3%</td>
+            <td class="mono num good">0.0%</td>
+            <td class="summary">imputed 36 nulls via mode; dtype changed object -&gt; string</td>
+          </tr>
+          <tr class="dropped">
+            <td><span class="stripe ok"></span><code>signup_source</code></td>
+            <td class="mono dim">object</td>
+            <td class="mono">—</td>
+            <td class="mono num">0.0%</td>
+            <td class="mono num flat">0.0%</td>
+            <td class="summary">dropped from the dataset</td>
+          </tr>
+          <tr class="dropped">
+            <td><span class="stripe crit"></span><code>notes</code></td>
+            <td class="mono dim">float64</td>
+            <td class="mono">—</td>
+            <td class="mono num">100.0%</td>
+            <td class="mono num good">0.0%</td>
+            <td class="summary">dropped from the dataset</td>
+          </tr></tbody>
+        </table>
+      </div>
+      </section>
+    </div>
+    <div class="col-stack">
+      <section class="card">
+        <h2>Correlations</h2>
+        <p class="note">No correlations above |r| &gt; 0.3 found across 3 numeric columns.</p>
+      </section>
+      <section class="card">
+        <h2>Residual outliers</h2>
+        <p class="note">1 column(s) retain outliers above 1%; salary (post-clip) is the most affected at 1.5%. Consider clipping or a log transform before modelling.</p>
+      <div class="scroll"><table class="compact">
+        <thead><tr><th>Column</th><th class="num">Count</th><th class="num">Rate</th><th>Method</th></tr></thead>
+        <tbody>
+        <tr>
+          <td><code>salary (post-clip)</code></td>
+          <td class="mono num">3</td>
+          <td class="mono num">1.5%</td>
+          <td><span class="pill pill-method">zscore</span></td>
+        </tr></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2>Distributions</h2>
+        <div class="scroll"><table class="compact"><tbody>
+          <tr>
+            <td><code>customer_id</code></td>
+            <td><span class="pill pill-shape">normal</span></td>
+            <td class="detail"><span class="mono">μ 100.50</span><span class="mono dim">p25 50.75</span><span class="mono dim">p75 150.25</span></td>
+          </tr>
+          <tr>
+            <td><code>age</code></td>
+            <td><span class="pill pill-shape">normal</span></td>
+            <td class="detail"><span class="mono">μ 52.34</span><span class="mono dim">p25 38.75</span><span class="mono dim">p75 64.25</span></td>
+          </tr>
+          <tr>
+            <td><code>salary</code></td>
+            <td><span class="pill pill-shape">bimodal</span></td>
+            <td class="detail"><span class="mono">μ 70,509</span><span class="mono dim">p25 48,217</span><span class="mono dim">p75 68,168</span></td>
+          </tr>
+          <tr>
+            <td><code>region</code></td>
+            <td><span class="pill pill-shape">categorical</span></td>
+            <td class="detail"><span class="mono">top South</span><span class="mono dim">42%</span></td>
+          </tr></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2>LLM cost</h2>
+        
+      <div class="cost-head">
+        <div class="cost-total mono">$0.030861</div>
+        <div class="cost-tokens mono dim">4,791 tokens
+          (3,417 in / 1,374 out)</div>
+      </div>
+      <div class="chips"><span class="chip"><span class="chip-k">planner</span><span class="chip-v mono">$0.021201</span></span><span class="chip"><span class="chip-k">report_summary</span><span class="chip-v mono">$0.009660</span></span></div>
+      <p class="note small">Estimated from published per-token rates. Verify against the Anthropic billing dashboard.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>Cleaned data: <code>C:\Users\kandu\Agentic EDA\results\showcase-live\cleaned.parquet</code></span>
+    <span>Model: <code>claude-sonnet-4-6</code></span>
+  </footer>
+</div>
+</body>
+</html>
